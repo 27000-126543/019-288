@@ -1,0 +1,14 @@
+{
+  "name": "evidence-organizer",
+  "version": "1.0.0",
+  "description": "面向企业法务和合规团队的桌面端召回舆情证据整理工具",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^30.0.0"
+  }
+}

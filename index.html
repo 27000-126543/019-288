@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>召回舆情证据整理工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-icon">⚖️</div>
+        <div class="header-text">
+          <h1>召回舆情证据整理工具</h1>
+          <span class="subtitle">Recall Evidence Organizer for Legal & Compliance</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="status-indicator" id="saveStatus">● 已就绪</span>
+        <button class="btn btn-outline" id="exportBtn">导出数据包</button>
+      </div>
+    </header>
+
+    <nav class="tab-nav">
+      <div class="tab-item active" data-tab="inbox">
+        <span class="tab-icon">📥</span>
+        <span class="tab-label">线索收件箱</span>
+        <span class="tab-badge" id="clueCount">0</span>
+      </div>
+      <div class="tab-item" data-tab="evidence">
+        <span class="tab-icon">📁</span>
+        <span class="tab-label">证据包</span>
+        <span class="tab-badge" id="packCount">0</span>
+      </div>
+      <div class="tab-item" data-tab="risk">
+        <span class="tab-icon">⚠️</span>
+        <span class="tab-label">风险备注</span>
+        <span class="tab-badge" id="noteCount">0</span>
+      </div>
+    </nav>
+
+    <main class="content-area">
+      <!-- 线索收件箱 -->
+      <section class="tab-content active" id="tab-inbox">
+        <div class="panel-split">
+          <div class="panel-left">
+            <div class="panel-header">
+              <h2>📥 线索收件箱</h2>
+              <div class="panel-actions">
+                <button class="btn btn-primary" id="btnAddClue">+ 新建线索</button>
+                <button class="btn btn-secondary" id="btnImportFile">导入文件</button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <input type="text" id="clueSearch" placeholder="搜索线索标题、内容、批次..." class="search-input">
+              <select id="clueFilterTag" class="filter-select">
+                <option value="">全部类型</option>
+                <option value="fact">事实投诉</option>
+                <option value="media">媒体引用</option>
+                <option value="rumor">疑似谣言</option>
+              </select>
+              <select id="clueFilterStatus" class="filter-select">
+                <option value="">全部状态</option>
+                <option value="pending">待处理</option>
+                <option value="processing">处理中</option>
+                <option value="done">已归档</option>
+              </select>
+            </div>
+
+            <div class="drop-zone" id="dropZone">
+              <div class="drop-zone-inner">
+                <div class="drop-icon">📎</div>
+                <div class="drop-text">
+                  <p><strong>拖放文件到此处</strong> 自动创建线索</p>
+                  <p class="drop-sub">支持：截图、PDF、Word、TXT 或直接粘贴网址链接</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="clue-list" id="clueList"></div>
+          </div>
+
+          <div class="panel-right" id="clueDetailPanel">
+            <div class="empty-state" id="clueEmptyState">
+              <div class="empty-icon">📝</div>
+              <p>选择或新建一条线索以查看详情</p>
+            </div>
+            <div class="clue-detail" id="clueDetail" style="display:none;">
+              <div class="detail-header">
+                <h3 id="detailTitle">线索详情</h3>
+                <div class="detail-actions">
+                  <button class="btn btn-danger btn-sm" id="btnDeleteClue">删除</button>
+                </div>
+              </div>
+              <form id="clueForm">
+                <div class="form-group">
+                  <label>线索标题 <span class="required">*</span></label>
+                  <input type="text" id="clueTitle" class="form-input" placeholder="请输入线索标题">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>类型标签</label>
+                    <select id="clueTag" class="form-input">
+                      <option value="fact">📌 事实投诉</option>
+                      <option value="media">📰 媒体引用</option>
+                      <option value="rumor">🔍 疑似谣言</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>处理状态</label>
+                    <select id="clueStatus" class="form-input">
+                      <option value="pending">待处理</option>
+                      <option value="processing">处理中</option>
+                      <option value="done">已归档</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>涉及产品批次</label>
+                    <input type="text" id="clueBatch" class="form-input" placeholder="如：B202401-03、批次号">
+                  </div>
+                  <div class="form-group">
+                    <label>来源渠道</label>
+                    <input type="text" id="clueSource" class="form-input" placeholder="如：微博、12315、邮件">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="clueInjury"> <span>提到人身伤害</span>
+                    </label>
+                  </div>
+                  <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="clueExaggeration"> <span>夸大/不实表述</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>原始链接</label>
+                  <input type="text" id="clueUrl" class="form-input" placeholder="https://...">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>发布时间</label>
+                    <input type="datetime-local" id="cluePublishTime" class="form-input">
+                  </div>
+                  <div class="form-group">
+                    <label>优先级</label>
+                    <select id="cluePriority" class="form-input">
+                      <option value="low">一般</option>
+                      <option value="medium">重要</option>
+                      <option value="high">紧急</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>线索正文 / 描述</label>
+                  <textarea id="clueContent" class="form-input form-textarea" rows="5" placeholder="详细描述线索内容，包括关键表述、涉及人员等..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>关联附件</label>
+                  <div class="attachment-list" id="attachmentList"></div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddAttachment">+ 添加附件</button>
+                </div>
+                <div class="form-group">
+                  <label>备注</label>
+                  <textarea id="clueRemark" class="form-input form-textarea" rows="3" placeholder="内部备注信息..."></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-primary" id="btnSaveClue">💾 保存线索</button>
+                  <button type="button" class="btn btn-secondary" id="btnAddToPack">📦 加入证据包</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 证据包 -->
+      <section class="tab-content" id="tab-evidence">
+        <div class="panel-split">
+          <div class="panel-left">
+            <div class="panel-header">
+              <h2>📁 证据包</h2>
+              <div class="panel-actions">
+                <button class="btn btn-primary" id="btnAddPack">+ 新建证据包</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <input type="text" id="packSearch" placeholder="搜索证据包..." class="search-input">
+              <select id="packSort" class="filter-select">
+                <option value="date_desc">按日期（新→旧）</option>
+                <option value="date_asc">按日期（旧→新）</option>
+                <option value="name">按名称</option>
+              </select>
+            </div>
+            <div class="pack-list" id="packList"></div>
+          </div>
+          <div class="panel-right" id="packDetailPanel">
+            <div class="empty-state" id="packEmptyState">
+              <div class="empty-icon">📂</div>
+              <p>选择或新建一个证据包</p>
+            </div>
+            <div class="pack-detail" id="packDetail" style="display:none;">
+              <div class="detail-header">
+                <h3 id="packTitle">证据包详情</h3>
+                <div class="detail-actions">
+                  <button class="btn btn-danger btn-sm" id="btnDeletePack">删除</button>
+                </div>
+              </div>
+              <div class="pack-meta">
+                <div class="form-group">
+                  <label>证据包名称 <span class="required">*</span></label>
+                  <input type="text" id="packNameInput" class="form-input" placeholder="如：2024年Q1投诉汇总">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>关联事件/节点</label>
+                    <input type="text" id="packEvent" class="form-input" placeholder="如：产品召回公告发布前">
+                  </div>
+                  <div class="form-group">
+                    <label>日期范围</label>
+                    <div class="date-range">
+                      <input type="date" id="packDateStart" class="form-input">
+                      <span>至</span>
+                      <input type="date" id="packDateEnd" class="form-input">
+                    </div>
+                  </div>
+                </div>
+                <div class="form-actions" style="margin-top: 12px;">
+                  <button class="btn btn-primary btn-sm" id="btnSavePackMeta">💾 保存基本信息</button>
+                </div>
+              </div>
+              <div class="gap-alert" id="gapAlert" style="display:none;"></div>
+              <div class="pack-tabs">
+                <div class="pack-tab active" data-pack-tab="toc">📋 目录总览</div>
+                <div class="pack-tab" data-pack-tab="items">📎 证据清单</div>
+                <div class="pack-tab" data-pack-tab="gaps">❌ 缺口提示</div>
+              </div>
+              <div class="pack-tab-content" id="packTabContent"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 风险备注 -->
+      <section class="tab-content" id="tab-risk">
+        <div class="panel-split">
+          <div class="panel-left">
+            <div class="panel-header">
+              <h2>⚠️ 风险备注</h2>
+              <div class="panel-actions">
+                <button class="btn btn-primary" id="btnAddNote">+ 新建备注</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <input type="text" id="noteSearch" placeholder="搜索备注..." class="search-input">
+              <select id="noteFilterCategory" class="filter-select">
+                <option value="">全部类别</option>
+                <option value="statement">建议口径</option>
+                <option value="confirm">待确认问题</option>
+                <option value="regulatory">监管风险</option>
+              </select>
+              <select id="noteFilterSeverity" class="filter-select">
+                <option value="">全部严重度</option>
+                <option value="high">🔴 高</option>
+                <option value="medium">🟡 中</option>
+                <option value="low">🟢 低</option>
+              </select>
+            </div>
+            <div class="note-list" id="noteList"></div>
+          </div>
+          <div class="panel-right" id="noteDetailPanel">
+            <div class="empty-state" id="noteEmptyState">
+              <div class="empty-icon">📋</div>
+              <p>选择或新建一条风险备注</p>
+            </div>
+            <div class="note-detail" id="noteDetail" style="display:none;">
+              <div class="detail-header">
+                <h3 id="noteTitle">风险备注</h3>
+                <div class="detail-actions">
+                  <button class="btn btn-danger btn-sm" id="btnDeleteNote">删除</button>
+                </div>
+              </div>
+              <form id="noteForm">
+                <div class="form-group">
+                  <label>备注标题 <span class="required">*</span></label>
+                  <input type="text" id="noteTitleInput" class="form-input" placeholder="简明概括主题">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>类别</label>
+                    <select id="noteCategory" class="form-input">
+                      <option value="statement">💬 建议口径</option>
+                      <option value="confirm">❓ 待确认问题</option>
+                      <option value="regulatory">⚖️ 监管风险</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>严重度</label>
+                    <select id="noteSeverity" class="form-input">
+                      <option value="low">🟢 低</option>
+                      <option value="medium">🟡 中</option>
+                      <option value="high">🔴 高</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>关联线索 / 证据包</label>
+                  <select id="noteRelated" class="form-input">
+                    <option value="">无</option>
+                    <optgroup label="线索" id="relatedCluesGroup"></optgroup>
+                    <optgroup label="证据包" id="relatedPacksGroup"></optgroup>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>涉及部门</label>
+                  <div class="tag-input" id="deptTagInput">
+                    <div class="tags" id="deptTags"></div>
+                    <input type="text" id="deptInput" class="tag-input-field" placeholder="输入部门后回车添加">
+                  </div>
+                </div>
+                <div class="form-group checkbox-group">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="noteRegulatoryFlag"> <span>涉及监管关注表述（如：违规、处罚、通报）</span>
+                  </label>
+                </div>
+                <div class="form-group">
+                  <label>问题描述 / 背景</label>
+                  <textarea id="noteDescription" class="form-input form-textarea" rows="4" placeholder="描述问题背景、事实依据..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>建议口径 / 回复方案</label>
+                  <textarea id="noteStatement" class="form-input form-textarea" rows="5" placeholder="建议对外统一回复口径、内部沟通要点..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>待确认事项 (逐条列出)</label>
+                  <div class="checklist" id="checklist"></div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddCheckItem">+ 添加确认项</button>
+                </div>
+                <div class="form-group">
+                  <label>后续跟进</label>
+                  <textarea id="noteFollowUp" class="form-input form-textarea" rows="3" placeholder="需要采取的行动、负责人、时间节点..."></textarea>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>负责人</label>
+                    <input type="text" id="noteOwner" class="form-input" placeholder="张三 / 质量部">
+                  </div>
+                  <div class="form-group">
+                    <label>截止日期</label>
+                    <input type="date" id="noteDeadline" class="form-input">
+                  </div>
+                </div>
+                <div class="form-group checkbox-group">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="noteResolved"> <span>已解决 / 已关闭</span>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-primary" id="btnSaveNote">💾 保存备注</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 加入证据包对话框 -->
+  <div class="modal" id="addToPackModal" style="display:none;">
+    <div class="modal-overlay"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>将线索加入证据包</h3>
+        <button class="modal-close" id="closePackModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>选择证据包</label>
+          <select id="packSelect" class="form-input" size="8"></select>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnCreateNewPackFromModal">+ 新建证据包</button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelPackModal">取消</button>
+        <button class="btn btn-primary" id="confirmPackModal">确认加入</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
